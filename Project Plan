@@ -1,0 +1,124 @@
+# AirLyze — Project Plan & Step-by-step Implementation
+
+Summary
+- Goal: Build a prototype mobile/web app for continuous respiratory monitoring using public/simulated datasets (no live subjects).
+- Key features: SpO2 visualization, breathing rate estimation, sleep event detection/AHI-ish screening, alerts when SpO2 < 92%, simple user profile & reports.
+
+Team
+- 4 people: frontend/mobile, backend/API & DB, ML/signal processing, integration/tests & documentation.
+- Suggested roles:
+  - Member A — Frontend / Mobile (React Native / Expo)
+  - Member B — Backend / API (FastAPI) + Deployment
+  - Member C — Data & ML (preprocessing, models, notebooks)
+  - Member D — Integration, testing, reports, presentation, docs
+
+Datasets (public / accessible)
+- PhysioNet (primary source)
+- NSRR / SHHS (sleep heart health study)
+- MIMIC Waveform (has SpO2 waveforms; requires credentialed access)
+- Kaggle: search “SpO2”, “sleep oximetry”, “apnea” for additional labeled sets.
+
+If data access is restricted, use simulated data (script provided) while building pipeline and UI.
+
+Tech stack (recommended)
+- Data/ML: Python 3.9+, Jupyter / Colab
+  - Packages: numpy, pandas, scipy, matplotlib, seaborn, wfdb, neurokit2 (or heartpy), sklearn, tensorflow or pytorch, tsfresh (optional), seaborn/plotly
+- Backend API: FastAPI + uvicorn (Python). Containerize with Docker.
+- Database / Auth: Firebase (quick), or Supabase/Postgres for structured data.
+- Frontend (mobile): React Native + Expo (fast cross-platform) or Flutter if preferred.
+  - Web alternative (fast prototype): Streamlit or React + Plotly for dashboards.
+- Hosting:
+  - Frontend: Vercel (web) or Expo + Play Store / TestFlight for mobile builds
+  - Backend: Render / Railway / Google Cloud Run / Heroku alternatives
+  - DB: Firebase / Supabase
+- CI/CD: GitHub Actions for tests and deployment.
+
+Minimum viable product (MVP) features
+1. Data ingestion pipeline (download dataset, convert format, store samples)
+2. Preprocessing & visualization (plot SpO2 time series, compute summary stats)
+3. Event detection & rules (simple threshold alerts for SpO2 < 92%)
+4. Simple ML model to detect apnea candidates from SpO2 (epoch-based classifier)
+5. UI showing timeline, alerts, simple reports, export CSV/PDF
+
+Step-by-step plan (concrete)
+
+Week 0 — Repo + environment (2–3 days)
+- Create GitHub repo: airlyze-team (branching convention: feature/*, main)
+- Prepare conda/venv; add requirements.txt
+- Add this project-plan.md and README with roles & milestones
+- Create issues in repo for each task (assign people)
+
+Commands:
+- git init; create repo on GitHub; clone; push.
+- python -m venv venv; source venv/bin/activate; pip install -r requirements.txt
+
+Week 1 — Data ingestion & exploratory analysis (3–5 days)
+- Task: download at least one PhysioNet dataset (Sleep-EDF or Apnea-ECG)
+- Write loader scripts using wfdb or plain CSV readers
+- Produce EDA notebook: distributions of SpO2, sample traces, sampling rates
+- If access restricted, run simulate_spo2.py to create synthetic traces and labels
+
+Week 2 — Preprocessing + rule-based detectors (3–5 days)
+- Implement cleaning: resample, filter noise, remove invalid samples
+- Implement threshold-based detector (events where SpO2 drops below 92% for N seconds)
+- Implement basic breathing-rate estimator (derive from oximetry/PPG envelope or available respiration channel)
+- Notebook with examples, visualizations and summary metrics
+
+Week 3 — Baseline ML models (4–6 days)
+- Split dataset by subject (subject-wise split) to avoid leakage
+- Baseline models:
+  - Epoch classification using features (mean, std, desaturation depth, slope, variability) + RandomForest/LogisticRegression
+  - A simple 1D CNN / LSTM on SpO2 time series for event detection/epoch classification
+- Evaluation metrics: sensitivity, specificity, accuracy, precision, recall, AUC; regression metrics (MAE, RMSE) if predicting SpO2
+- Select best model(s); save model artifact (pickle/tf saved model)
+
+Week 4 — Backend API & model inference (4–5 days)
+- Create FastAPI endpoint: POST timeseries -> returns detected events, summary, alerts
+- Implement endpoints for user profile and storing reports to DB
+- Containerize and deploy to Render/Vercel (or Cloud Run)
+- Implement tests for endpoints (pytest + httpx)
+
+Week 4–5 — Frontend / Mobile UI (5–7 days)
+- Build app screens: login (optional), dashboard (time-series plot), detail view (selected day), alerts page, export report
+- Use plotly/react-native-svg for interactive graphs
+- Hook frontend to backend API for model inference and to fetch stored reports
+- Implement local simulation playback (play simulated traces)
+
+Week 6 — Integration, validation & report (3–5 days)
+- Run end-to-end tests with held-out dataset
+- Compute final evaluation metrics and generate figures for the paper
+- Prepare demo video/screenshots, README, and short presentation
+- Add data & model provenance notes (which datasets, versions)
+
+Production/Extra (optional)
+- Add ML explainability (SHAP) for event predictions
+- Add offline-first support (store data locally and sync)
+- Connect to Firebase for real-time updates and push notifications
+- Translate UI / accessibility improvements
+
+Evaluation & Metrics
+- Rule-based detection: sensitivity/specificity for desaturation events (e.g., drop >= 3% for >= 10s)
+- ML models:
+  - Epoch-level: accuracy, precision, recall, F1, AUC
+  - Subject-level: % of subjects with correctly classified severity classes
+  - SpO2 estimation (if estimating from PPG): MAE, RMSE, Bland-Altman
+- Usability (if you later test with users): System Usability Scale (SUS)
+
+Ethics & Data governance
+- Respect dataset licenses and credentials (e.g., MIMIC requires credentialing)
+- Store only derived/aggregated data for public demos (avoid sharing raw subject data)
+- Document provenance and code to reproduce results
+
+Deliverables checklist (MVP)
+- GitHub repo with code (data loaders, notebooks, model training)
+- Deployed backend endpoint (running model inference)
+- Frontend demo (web or Expo mobile app)
+- Final evaluation notebook + figures for paper
+
+Helpful links
+- PhysioNet: https://physionet.org
+- WFDB Python package for PhysioNet files: https://wfdb.readthedocs.io
+- FastAPI: https://fastapi.tiangolo.com
+- React Native + Expo: https://expo.dev
+- Streamlit (fast web prototype): https://streamlit.io
+
